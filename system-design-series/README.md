@@ -17,6 +17,10 @@ Short explainers that build up the core ideas of system design, one step at a ti
 | 11 | Numbers every engineer should know | LATENCY | [11-latency-numbers.pdf](11-latency-numbers.pdf) |
 | 12 | Estimate like an engineer in 60 seconds | ESTIMATE | [12-estimation.pdf](12-estimation.pdf) |
 | 13 | The 4-step system design interview plan | PLAN | [13-interview-framework.pdf](13-interview-framework.pdf) |
+| 14 | Rate limiter 1/4: why apps say "Too Many Requests" | LIMIT | [14-too-many-requests.pdf](14-too-many-requests.pdf) |
+| 15 | Rate limiter 2/4: the token bucket | BUCKET | [15-token-bucket.pdf](15-token-bucket.pdf) |
+| 16 | Rate limiter 3/4: four more ways, and the 2x bug | WINDOW | [16-four-ways.pdf](16-four-ways.pdf) |
+| 17 | Rate limiter 4/4: one limit across 100 servers | ATOMIC | [17-many-servers.pdf](17-many-servers.pdf) |
 
 ## #1: Every app starts on one server
 
@@ -303,5 +307,99 @@ Sources:
 
 - [Meta Careers, Preparing for your software engineering interview at Meta](https://www.metacareers.com/blog/preparing-for-your-software-engineering-interview-at-meta/)
 - [Amazon, SDE II interview prep](https://amazon.jobs/content/en/how-we-hire/sde-ii-interview-prep)
+
+## #14: Rate limiter 1/4: why apps say "Too Many Requests"
+
+Keyword from the video: **LIMIT** · Cheat sheet: [14-too-many-requests.pdf](14-too-many-requests.pdf)
+
+The first of four parts on rate limiters, built around one example: a login screen's "Resend code" button, limited to 5 codes per phone number every 10 minutes.
+
+What the sheet covers:
+
+- Why apps limit at all: cost (SMS pumping), security and fairness
+- The 429 Too Many Requests reply and the Retry-After header
+- Running the limiter in the API gateway
+- Choosing what to limit by: phone number, account, API key or IP address
+
+Say this in your interview: *I'd put rate limiting in the API gateway, so every service gets it for free.*
+
+Sources:
+
+- [RFC 6585, Additional HTTP Status Codes, section 4](https://datatracker.ietf.org/doc/html/rfc6585)
+- [Twilio Verify, service rate limits](https://twilio.com/docs/verify/api/programmable-rate-limits)
+- [Twilio, what is SMS pumping fraud?](https://twilio.com/docs/glossary/what-is-sms-pumping-fraud)
+- [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+- [MDN, Retry-After](https://developer.mozilla.org/docs/Web/HTTP/Headers/Retry-After)
+- [AWS, throttling requests to HTTP APIs in API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
+- [Stripe, Scaling your API with rate limiters](https://stripe.com/blog/rate-limiters)
+- [Cloudflare, rate limiting best practices](https://developers.cloudflare.com/waf/rate-limiting-rules/best-practices/)
+
+## #15: Rate limiter 2/4: the token bucket
+
+Keyword from the video: **BUCKET** · Cheat sheet: [15-token-bucket.pdf](15-token-bucket.pdf)
+
+How most APIs count: a bucket of tokens per key that refills at a steady rate.
+
+What the sheet covers:
+
+- One bucket per key, and each request spending a token
+- Refilling with no timer: two numbers per key, worked out on the next request
+- Why bursts are allowed, and the long-run rate
+- Bucket size and refill rate, tuned per endpoint
+
+Say this in your interview: *Token bucket allows bursts with tiny memory. I'd set size and refill per endpoint.*
+
+Sources:
+
+- [AWS, throttling requests to HTTP APIs in API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
+- [Stripe, Scaling your API with rate limiters](https://stripe.com/blog/rate-limiters)
+- [Redis, token bucket rate limiter with redis-py](https://redis.io/docs/latest/develop/use-cases/rate-limiter/redis-py/)
+- [Redis, build 5 rate limiters with Redis](https://redis.io/tutorials/howtos/ratelimiting/)
+
+## #16: Rate limiter 3/4: four more ways, and the 2x bug
+
+Keyword from the video: **WINDOW** · Cheat sheet: [16-four-ways.pdf](16-four-ways.pdf)
+
+The other four rate limiting methods, and the boundary bug that lets through double the limit.
+
+What the sheet covers:
+
+- Fixed window and its 2x burst at the boundary
+- Sliding window log: exact, but memory grows with traffic
+- Sliding window counter, and Cloudflare's accuracy numbers
+- Leaky bucket (NGINX limit_req), plus a quick guide to picking one
+
+Say this in your interview: *The trade-off is accuracy, memory, and whether bursts are allowed.*
+
+Sources:
+
+- [Redis, build 5 rate limiters with Redis](https://redis.io/tutorials/howtos/ratelimiting/)
+- [Cloudflare, how we built rate limiting capable of scaling to millions of domains (2017)](https://blog.cloudflare.com/counting-things-a-lot-of-different-things/)
+- [NGINX, ngx_http_limit_req_module](https://nginx.org/r/limit_req)
+
+## #17: Rate limiter 4/4: one limit across 100 servers
+
+Keyword from the video: **ATOMIC** · Cheat sheet: [17-many-servers.pdf](17-many-servers.pdf)
+
+Keeping one true count when the app runs on many servers.
+
+What the sheet covers:
+
+- One shared counter in Redis that every server checks
+- The race condition when two servers read the same count
+- Atomic check-and-increment with INCR or a Lua script
+- Limits in a config file, and rate limit headers for clients
+
+Say this in your interview: *Centralize counters in Redis and make check-and-increment atomic.*
+
+Sources:
+
+- [Cloudflare, introducing global rate limiting](https://blog.cloudflare.com/global-rate-limiting/)
+- [GitHub Engineering, how we scaled the GitHub API with a sharded, replicated rate limiter in Redis](https://github.blog/engineering/infrastructure/how-we-scaled-github-api-sharded-replicated-rate-limiter-redis/)
+- [Stripe, Scaling your API with rate limiters](https://stripe.com/blog/rate-limiters)
+- [Redis, build 5 rate limiters with Redis](https://redis.io/tutorials/howtos/ratelimiting/)
+- [Redis, INCR](https://redis.io/docs/commands/incr/)
+- [envoyproxy/ratelimit](https://github.com/lyft/ratelimit)
+- [GitHub Docs, rate limits for the REST API](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
 
 Simplified for short videos. Details vary by company and product.
